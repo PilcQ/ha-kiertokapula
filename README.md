@@ -74,7 +74,7 @@ Tunnukset tallennetaan vain omaan Home Assistantiisi, ja ne lähetetään vain K
 
 ## Entiteetit
 
-Tunnukset ovat esimerkkejä. Ne riippuvat Home Assistantin kielestä ja omista astioistasi. Jos tililläsi on useita kohteita, jokainen on oma laitteensa ja sen nimessä on katuosoite.
+Tunnukset ovat esimerkkejä. Ne riippuvat Home Assistantin kielestä, omista astioistasi ja alueesta, jonka valitset laitteelle: jos alue on Piha, tunnus alkaa `sensor.piha_kiertokapula_`. Jos tililläsi on useita kohteita, jokainen on oma laitteensa ja sen nimessä on katuosoite.
 
 | Entiteetti | Tila |
 |---|---|
