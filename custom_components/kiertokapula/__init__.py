@@ -17,9 +17,14 @@ from homeassistant.loader import async_get_integration
 
 from .api import KiertokapulaApi
 from .const import CARD_FILE, CARD_URL, DOMAIN
-from .coordinator import KiertokapulaConfigEntry, KiertokapulaCoordinator
+from .coordinator import KiertokapulaConfigEntry, KiertokapulaCoordinator, move_store
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.CALENDAR,
+    Platform.EVENT,
+    Platform.SENSOR,
+]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -67,3 +72,10 @@ async def async_unload_entry(
 ) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(
+    hass: HomeAssistant, entry: KiertokapulaConfigEntry
+) -> None:
+    """Remove the saved days with the account."""
+    await move_store(hass, entry.entry_id).async_remove()

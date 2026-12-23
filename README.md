@@ -37,7 +37,8 @@
 - Lisää kaikki tiedossa olevat tyhjennyspäivät Home Assistantin kalenteriin
 - Kertoo tyhjennysvälin ja tyhjennyksen hinnan sekä väliin jääneet tyhjennykset ja keskeytykset, jos asiakasnetti ilmoittaa ne
 - Sisältää kojelautakortin, jossa on neljä näkymää
-- Sisältää automaatiopohjan, joka muistuttaa tyhjennyksestä puhelimeen
+- Huomaa, jos Kiertokapula siirtää tyhjennyspäivää esimerkiksi pyhien takia, ja näyttää siirron kortissa
+- Sisältää automaatiopohjat, jotka muistuttavat tyhjennyksestä ja ilmoittavat siirtyneestä päivästä puhelimeen
 
 Integraatio vain lukee tietoja. Se ei muuta sopimuksia eikä tilaa tyhjennyksiä.
 
@@ -85,7 +86,8 @@ Tunnukset ovat esimerkkejä. Ne riippuvat Home Assistantin kielestä, omista ast
 | `binary_sensor.kiertokapula_tyhjennys_tanaan` | `on` tyhjennyspäivänä |
 | `binary_sensor.kiertokapula_tyhjennys_huomenna` | `on` tyhjennystä edeltävänä päivänä |
 | `calendar.kiertokapula_tyhjennykset` | Koko päivän tapahtuma jokaisesta tyhjennyksestä |
-| `sensor.kiertokapula_sekajate_240_l` | Astian seuraava tyhjennys. Attribuutissa `dates` ovat kaikki tiedossa olevat päivät. |
+| `event.kiertokapula_siirtynyt_tyhjennyspaiva` | Aika, jolloin siirto viimeksi huomattiin. Attribuutissa `moves` ovat astiat sekä vanhat (`from`) ja uudet (`to`) päivät. |
+| `sensor.kiertokapula_sekajate_240_l` | Astian seuraava tyhjennys. Attribuutissa `dates` ovat kaikki tiedossa olevat päivät ja attribuutissa `moved_dates` niistä siirtyneet. |
 | `sensor.kiertokapula_sekajate_240_l_edellinen_tyhjennyspaiva` | Edellinen tyhjennyspäivä. Asiakasnetti ei yleensä vahvista tyhjennystä, joten tämä on aikataulun mukainen päivä. |
 | `sensor.kiertokapula_sekajate_240_l_tyhjennyksen_hinta` | Asiakasnetin ilmoittama hinta. Oletuksena pois päältä. |
 
@@ -105,6 +107,10 @@ view: overview
 | <img src="docs/images/card-overview.png" alt="Yleiskuva" width="380"> | <img src="docs/images/card-calendar.png" alt="Kalenterinäkymä" width="380"> |
 | **Lista, `list`** | **Tiivis, `compact`** |
 | <img src="docs/images/card-list.png" alt="Listanäkymä" width="380"> | <img src="docs/images/card-compact.png" alt="Tiivis näkymä" width="380"> |
+
+Kun tyhjennyspäivä on siirtynyt, jokainen näkymä kertoo myös alkuperäisen päivän. Kalenterissa vanha päivä on yliviivattu ja uusi korostettu:
+
+<img src="docs/images/card-moved.png" alt="Siirtynyt tyhjennyspäivä kortin kaikissa näkymissä" width="760">
 
 Kuvissa on esimerkkitietoja.
 
@@ -149,6 +155,39 @@ actions:
         {{ state_attr('binary_sensor.kiertokapula_tyhjennys_huomenna', 'bins') | join(', ') }}
 ```
 
+## Ilmoitus siirtyneestä päivästä
+
+[![Tuo automaatiopohja](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-kiertokapula%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fkiertokapula%2Femptying_moved.yaml)
+
+1. Paina painiketta ja tuo [automaatiopohja](blueprints/automation/kiertokapula/emptying_moved.yaml).
+2. Luo siitä automaatio ja valitse tapahtuma **Siirtynyt tyhjennyspäivä** sekä puhelimesi.
+
+Ilmoitus on esimerkiksi "Sekajäte 240 l: ti 29.12.2026 → ke 30.12.2026".
+
+Asiakasnetti ei kerro siirroista, joten integraatio vertaa päiviä edelliseen hakuun. Ennen asennusta siirretyistä päivistä ei siksi tule ilmoitusta. Peruttu tyhjennys ja oma keskeytys eivät ole siirtoja.
+
+Saman voi tehdä myös itse YAML:lla:
+
+```yaml
+alias: Tyhjennyspäivä siirtyi
+triggers:
+  - trigger: state
+    entity_id: event.kiertokapula_siirtynyt_tyhjennyspaiva
+    not_to: [unknown, unavailable]
+conditions:
+  # Vanha tapahtuma palautuu uudelleenkäynnistyksessä. Siitä ei ilmoiteta.
+  - condition: template
+    value_template: "{{ (now() - as_datetime(trigger.to_state.state)).total_seconds() < 60 }}"
+actions:
+  - action: notify.notify
+    data:
+      title: Tyhjennyspäivä siirtyi
+      message: >
+        {% for move in trigger.to_state.attributes.moves %}
+        {{ move.name }}: {{ move['from'] }} → {{ move['to'] }}
+        {% endfor %}
+```
+
 ## Tietolähde
 
 Tiedot tulevat [Kiertokapulan asiakasnetistä](https://asiakasnetti.kiertokapula.fi) omilla tunnuksillasi. Integraatio käyttää samoja osoitteita kuin asiakasnetin verkkosivu. Niitä ei ole dokumentoitu, joten ne voivat muuttua ilman ilmoitusta. Tiedot haetaan 12 tunnin välein. Tiedot kuuluvat sinulle ja Kiertokapulalle.
@@ -175,7 +214,7 @@ Virheilmoitukseen voi liittää diagnostiikan: valikko (⋮) → **Lataa diagnos
 
 ## In English
 
-Shows when your waste bins are emptied, for customers of Kiertokapula in Finland. You get the next emptying day, sensors for each bin, a calendar, a dashboard card with four views (`custom:kiertokapula-card`) and a reminder blueprint. Add it under **Settings → Devices & services → Add integration → Kiertokapula** and log in with your account of the customer portal. Suomi.fi identification does not work here. This is an unofficial project, not affiliated with Kiertokapula Oy. It reads the undocumented addresses behind the portal, which may change without notice.
+Shows when your waste bins are emptied, for customers of Kiertokapula in Finland. You get the next emptying day, sensors for each bin, a calendar, a dashboard card with four views (`custom:kiertokapula-card`) and blueprints for a reminder and for a notification when an emptying day is moved. Add it under **Settings → Devices & services → Add integration → Kiertokapula** and log in with your account of the customer portal. Suomi.fi identification does not work here. This is an unofficial project, not affiliated with Kiertokapula Oy. It reads the undocumented addresses behind the portal, which may change without notice.
 
 ## Kehitys
 

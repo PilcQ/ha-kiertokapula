@@ -1,0 +1,85 @@
+blueprint:
+  name: "Kiertokapula: ilmoitus siirtyneestä tyhjennyspäivästä"
+  description: >
+    Ilmoittaa puhelimeen, kun Kiertokapula siirtää jäteastian tyhjennyspäivää,
+    esimerkiksi pyhien takia. Ilmoituksessa ovat vanha ja uusi päivä.
+
+    Notifies your phone when Kiertokapula moves an emptying day, with the old
+    and the new day.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-kiertokapula/blob/main/blueprints/automation/kiertokapula/emptying_moved.yaml
+  homeassistant:
+    min_version: "2026.3.0"
+  input:
+    moved_event:
+      name: Siirtynyt tyhjennyspäivä / Moved emptying day
+      description: Kiertokapula-integraation tapahtuma "Siirtynyt tyhjennyspäivä".
+      selector:
+        entity:
+          filter:
+            - integration: kiertokapula
+              domain: event
+    notify_device:
+      name: Ilmoitettava laite / Device to notify
+      description: Laitteessa pitää olla Home Assistant -sovellus.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    notify_title:
+      name: Otsikko / Title
+      description: Ilmoituksen otsikko.
+      default: Tyhjennyspäivä siirtyi
+      selector:
+        text: {}
+    date_format:
+      name: Päivämäärän muoto / Date format
+      description: Missä muodossa päivät näkyvät ilmoituksessa.
+      default: "{d}.{m}.{y}"
+      selector:
+        select:
+          mode: dropdown
+          options:
+            - label: 4.1.2027
+              value: "{d}.{m}.{y}"
+            - label: 04/01/2027
+              value: "{d:02}/{m:02}/{y}"
+            - label: "2027-01-04"
+              value: "{y}-{m:02}-{d:02}"
+
+mode: queued
+
+triggers:
+  - trigger: state
+    entity_id: !input moved_event
+    not_to:
+      - unknown
+      - unavailable
+
+variables:
+  notify_title: !input notify_title
+  date_format: !input date_format
+  moves: "{{ trigger.to_state.attributes.moves | default([], true) }}"
+
+conditions:
+  # The old event comes back after a restart. Only a new one is told.
+  - condition: template
+    value_template: >
+      {{ moves | count > 0
+         and (now() - as_datetime(trigger.to_state.state)).total_seconds() < 60 }}
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "{{ notify_title }}"
+    message: >
+      {%- macro day(iso) -%}
+      {%- set d = as_datetime(iso) -%}
+      {{ ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'][d.weekday()] }} {{ date_format.format(d=d.day, m=d.month, y=d.year) }}
+      {%- endmacro -%}
+      {%- for move in moves[:5] -%}
+      {{ move.name }}: {{ day(move['from']) }} → {{ day(move['to']) }}{{ '' if loop.last else '\n' }}
+      {%- endfor -%}
+      {%- if moves | count > 5 %} ja {{ moves | count - 5 }} muuta päivää{% endif -%}

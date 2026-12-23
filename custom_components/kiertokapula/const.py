@@ -20,6 +20,8 @@ RETRY_INTERVAL: Final = timedelta(hours=1)
 # How much of the past is kept for the calendar and the card.
 HISTORY: Final = timedelta(days=366)
 
+STORAGE_VERSION: Final = 1
+
 ATTRIBUTION: Final = "Tiedot: Kiertokapula Oy (asiakasnetti.kiertokapula.fi)"
 
 CARD_FILE: Final = "kiertokapula-card.js"

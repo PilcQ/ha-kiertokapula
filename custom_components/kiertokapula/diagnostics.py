@@ -33,6 +33,7 @@ async def async_get_config_entry_diagnostics(
                     "past": len(item.past(day)),
                     "emptied": len(item.details.emptied),
                     "missed": len(item.details.missed),
+                    "moved": len(item.moves),
                     "has_price": item.details.price is not None,
                     "paused": item.is_paused(day),
                 }

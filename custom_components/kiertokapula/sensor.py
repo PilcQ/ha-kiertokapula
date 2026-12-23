@@ -105,6 +105,10 @@ def bin_attributes(hass: HomeAssistant, item: Bin, day: date) -> dict[str, Any]:
         "previous_date": past[-1].isoformat() if past else None,
         "past_dates": _iso(past),
         "missed_dates": _iso(item.details.missed),
+        "moved_dates": [
+            {"from": move.old.isoformat(), "to": move.new.isoformat()}
+            for move in item.moved(day)
+        ],
         "interval_weeks": interval.weeks if interval else None,
         "times_per_week": interval.times_per_week if interval else None,
         "paused": item.is_paused(day),

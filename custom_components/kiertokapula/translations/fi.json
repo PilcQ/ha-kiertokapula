@@ -60,6 +60,18 @@
         "name": "Tyhjennykset"
       }
     },
+    "event": {
+      "emptying_moved": {
+        "name": "Siirtynyt tyhjennyspäivä",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "moved": "Päivä siirtyi"
+            }
+          }
+        }
+      }
+    },
     "sensor": {
       "bin_previous": {
         "name": "{bin} edellinen tyhjennyspäivä"
