@@ -26,6 +26,8 @@
 > [!NOTE]
 > Tämä on epävirallinen harrasteprojekti. Kiertokapula Oy ei ole tehnyt, hyväksynyt eikä tue integraatiota.
 
+> 🌐 **Esittely kuvien kanssa:** [mitä integraatio tekee ja miten saat sen käyttöön](https://www.kulppalabs.fi/home-assistant/kiertokapula/) (Kulppa Labs)
+
 ## Mitä integraatio tekee
 
 <p align="center"><img src="docs/images/card-overview.png" alt="Kiertokapula-kortin yleiskuva esimerkkitiedoilla" width="400"></p>
@@ -183,6 +185,8 @@ pytest
 ```
 
 ## Tuki
+
+Lisää integraatioita ja puhelinsovelluksia: [Kulppa Labs](https://www.kulppalabs.fi/home-assistant/).
 
 Jos löydät virheen tai sinulla on idea, avaa [issue](https://github.com/PilcQ/ha-kiertokapula/issues). Jos integraatio on sinulle hyödyllinen, voit tarjota kahvit:
 
