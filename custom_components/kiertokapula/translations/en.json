@@ -60,6 +60,18 @@
         "name": "Emptyings"
       }
     },
+    "event": {
+      "emptying_moved": {
+        "name": "Moved emptying day",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "moved": "Day moved"
+            }
+          }
+        }
+      }
+    },
     "sensor": {
       "bin_previous": {
         "name": "{bin} previous emptying day"

@@ -43,6 +43,14 @@ class Interval:
 
 
 @dataclass(slots=True, frozen=True)
+class Move:
+    """An emptying that was moved to another day."""
+
+    old: date
+    new: date
+
+
+@dataclass(slots=True, frozen=True)
 class Details:
     """What only the page of a single contract tells."""
 
@@ -69,6 +77,8 @@ class Bin:
     details: Details = field(default_factory=Details)
     # All known emptying days, also past ones.
     dates: tuple[date, ...] = ()
+    # Emptyings whose day Kiertokapula has changed.
+    moves: tuple[Move, ...] = ()
 
     @property
     def key(self) -> str:
@@ -86,6 +96,10 @@ class Bin:
         schedule. They do not prove that the bin was emptied.
         """
         return [d for d in self.dates if d < today and d not in self.details.missed]
+
+    def moved(self, today: date) -> list[Move]:
+        """Return the moves of the emptyings from today on."""
+        return [move for move in self.moves if move.new in self.upcoming(today)]
 
     def is_paused(self, today: date) -> bool:
         """Return true while the emptyings are interrupted."""

@@ -1,7 +1,8 @@
-"""Tests for the automation blueprint."""
+"""Tests for the automation blueprints."""
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 
 from freezegun.api import FrozenDateTimeFactory
@@ -9,15 +10,17 @@ from homeassistant.components.automation.config import AUTOMATION_BLUEPRINT_SCHE
 from homeassistant.components.blueprint.models import Blueprint
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from homeassistant.util import yaml as yaml_util
+from homeassistant.util import dt as dt_util, yaml as yaml_util
 import pytest
 from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
     async_mock_service,
 )
 
-NAME = "emptying_reminder.yaml"
-PATH = Path(__file__).parent.parent / "blueprints/automation/kiertokapula" / NAME
+FOLDER = Path(__file__).parent.parent / "blueprints/automation/kiertokapula"
+REMINDER = "emptying_reminder.yaml"
+MOVED = "emptying_moved.yaml"
+EVENT = "event.moved_emptying_day"
 SENSOR = "sensor.next_emptying"
 BINS = {
     "bins": [
@@ -28,18 +31,19 @@ BINS = {
 }
 
 
-def test_blueprint_is_valid() -> None:
+@pytest.mark.parametrize("name", [REMINDER, MOVED])
+def test_blueprint_is_valid(name: str) -> None:
     """Test that the blueprint passes Home Assistant's schema."""
     Blueprint(
-        yaml_util.load_yaml(PATH),
+        yaml_util.load_yaml(FOLDER / name),
         expected_domain="automation",
         schema=AUTOMATION_BLUEPRINT_SCHEMA,
     )
 
 
-async def _setup(hass: HomeAssistant, days_before: int) -> list:
+async def _setup(hass: HomeAssistant, name: str, inputs: dict) -> list:
     """Install the blueprint with a test action instead of the phone notification."""
-    text = PATH.read_text(encoding="utf-8")
+    text = (FOLDER / name).read_text(encoding="utf-8")
     head, actions = text.split("\nactions:\n")
     _, message = actions.split("    message: >\n")
     message = "\n".join(f"  {line}" for line in message.splitlines())
@@ -50,7 +54,7 @@ async def _setup(hass: HomeAssistant, days_before: int) -> list:
     target = Path(hass.config.path("blueprints/automation/kiertokapula"))
     await hass.async_add_executor_job(lambda: target.mkdir(parents=True, exist_ok=True))
     await hass.async_add_executor_job(
-        (target / NAME).write_text, f"{head}\nactions:\n{actions}\n", "utf-8"
+        (target / name).write_text, f"{head}\nactions:\n{actions}\n", "utf-8"
     )
     calls = async_mock_service(hass, "test", "notify")
     assert await async_setup_component(
@@ -59,12 +63,8 @@ async def _setup(hass: HomeAssistant, days_before: int) -> list:
         {
             "automation": {
                 "use_blueprint": {
-                    "path": f"kiertokapula/{NAME}",
-                    "input": {
-                        "emptying_sensor": SENSOR,
-                        "days_before": days_before,
-                        "notify_device": "abc123",
-                    },
+                    "path": f"kiertokapula/{name}",
+                    "input": {"notify_device": "abc123", **inputs},
                 }
             }
         },
@@ -96,7 +96,9 @@ async def test_reminder(
 ) -> None:
     """Test that the reminder comes once, on the right day."""
     hass.states.async_set(SENSOR, "2026-12-29", BINS)
-    calls = await _setup(hass, days_before)
+    calls = await _setup(
+        hass, REMINDER, {"emptying_sensor": SENSOR, "days_before": days_before}
+    )
     sent = []
     for number in range(24, 32):
         before = len(calls)
@@ -118,7 +120,49 @@ async def test_quiet_without_data(
     """Test that nothing is sent without data."""
     if state:
         hass.states.async_set(SENSOR, state)
-    calls = await _setup(hass, 1)
+    calls = await _setup(hass, REMINDER, {"emptying_sensor": SENSOR})
     await _fire(hass, freezer, "2026-12-28")
     assert calls == []
     await _stop(hass)
+
+
+def _moves(count: int) -> dict:
+    move = {"name": "Biojäte 140 l", "from": "2027-01-04", "to": "2027-01-05"}
+    return {"event_type": "moved", "moves": [move] * count}
+
+
+@pytest.mark.parametrize(
+    ("inputs", "count", "message"),
+    [
+        ({}, 1, "Biojäte 140 l: ma 4.1.2027 → ti 5.1.2027"),
+        (
+            {"date_format": "{y}-{m:02}-{d:02}"},
+            2,
+            "\n".join(["Biojäte 140 l: ma 2027-01-04 → ti 2027-01-05"] * 2),
+        ),
+        (
+            {},
+            7,
+            "\n".join(["Biojäte 140 l: ma 4.1.2027 → ti 5.1.2027"] * 5)
+            + " ja 2 muuta päivää",
+        ),
+    ],
+)
+async def test_moved(hass: HomeAssistant, inputs, count, message) -> None:
+    """Test the message of a moved day."""
+    hass.states.async_set(EVENT, "unknown")
+    calls = await _setup(hass, MOVED, {"moved_event": EVENT, **inputs})
+    hass.states.async_set(EVENT, dt_util.utcnow().isoformat(), _moves(count))
+    await hass.async_block_till_done()
+    assert [call.data["message"] for call in calls] == [message]
+    assert calls[0].data["title"] == "Tyhjennyspäivä siirtyi"
+
+
+async def test_old_move_is_not_told_again(hass: HomeAssistant) -> None:
+    """Test a restart and an outage, when the old event comes back."""
+    calls = await _setup(hass, MOVED, {"moved_event": EVENT})
+    old = (dt_util.utcnow() - timedelta(hours=3)).isoformat()
+    for state in ("unavailable", old, "unknown", old):
+        hass.states.async_set(EVENT, state, _moves(1))
+        await hass.async_block_till_done()
+    assert calls == []

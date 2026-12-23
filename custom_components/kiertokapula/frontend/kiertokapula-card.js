@@ -26,7 +26,7 @@ const TEXTS = {
   fi: {
     title: "Jätehuolto", next: "Seuraava tyhjennys", today: "Tänään", tomorrow: "Huomenna", inDays: (n) => `${n} päivän päästä`, ago: (n) => (n === 0 ? "tänään" : n === 1 ? "eilen" : `${n} päivää sitten`),
     unknown: "Tyhjennyspäiviä ei ole tiedossa", unavailable: "Tietoja ei saatavilla", missing: "Lisää ensin Kiertokapula-integraatio tai valitse sensori.",
-    noDate: "Ei tiedossa", last: "Edellinen", missed: "Tyhjennys jäi väliin", paused: "Keskeytetty", pausedUntil: (date) => `Keskeytetty ${date} asti`,
+    noDate: "Ei tiedossa", last: "Edellinen", missed: "Tyhjennys jäi väliin", moved: "Siirtynyt", movedFrom: (date) => `Siirtynyt päivästä ${date}`, movedShort: (date) => `Aiemmin ${date}`, movedTo: (date) => `Siirtynyt päivään ${date}`, paused: "Keskeytetty", pausedUntil: (date) => `Keskeytetty ${date} asti`,
     everyWeeks: (n) => (n === 1 ? "Joka viikko" : `${n} viikon välein`), perWeek: (n) => `${n} kertaa viikossa`,
     previousMonth: "Edellinen kuukausi", nextMonth: "Seuraava kuukausi",
     form: { entity: "Seuraavan tyhjennyksen sensori", title: "Otsikko", view: "Näkymä", max_items: "Listan rivien enimmäismäärä", date_format: "Päivämäärän muoto", show_interval: "Näytä tyhjennysväli", show_previous: "Näytä edellinen tyhjennyspäivä", show_price: "Näytä tyhjennyksen hinta" },
@@ -36,7 +36,7 @@ const TEXTS = {
   en: {
     title: "Waste collection", next: "Next emptying", today: "Today", tomorrow: "Tomorrow", inDays: (n) => `In ${n} days`, ago: (n) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`),
     unknown: "No known emptying days", unavailable: "Data unavailable", missing: "Add the Kiertokapula integration first, or choose a sensor.",
-    noDate: "Not known", last: "Previous", missed: "Emptying was missed", paused: "Paused", pausedUntil: (date) => `Paused until ${date}`,
+    noDate: "Not known", last: "Previous", missed: "Emptying was missed", moved: "Moved", movedFrom: (date) => `Moved from ${date}`, movedShort: (date) => `Was ${date}`, movedTo: (date) => `Moved to ${date}`, paused: "Paused", pausedUntil: (date) => `Paused until ${date}`,
     everyWeeks: (n) => (n === 1 ? "Every week" : `Every ${n} weeks`), perWeek: (n) => `${n} times a week`,
     previousMonth: "Previous month", nextMonth: "Next month",
     form: { entity: "Next emptying sensor", title: "Title", view: "View", max_items: "Maximum number of rows in the list", date_format: "Date format", show_interval: "Show the emptying interval", show_previous: "Show the previous emptying day", show_price: "Show the price of an emptying" },
@@ -197,6 +197,23 @@ class KiertokapulaCard extends HTMLElement {
     return `<div class="badge ${extra}" style="--waste:${color}"><ha-icon icon="${icon}"></ha-icon></div>`;
   }
 
+  // A day inside a sentence, so the weekday is not capitalized.
+  _shortDay(day, hass) {
+    const name = new Intl.DateTimeFormat(hass.locale?.language || "fi", { weekday: "short", timeZone: "UTC" }).format(day);
+    return `${name} ${formatDate(day, hass.locale)}`;
+  }
+
+  // Tells that an emptying is not on its original day.
+  _notice(text) {
+    return `<div class="moved"><ha-icon icon="mdi:calendar-arrow-right"></ha-icon><span>${escapeHtml(text)}</span></div>`;
+  }
+
+  // The original days of the emptyings of one day, usually only one.
+  _movedFrom(bins, day, hass, text) {
+    const days = [...new Set(bins.flatMap((bin) => bin.moved.filter((move) => move.to === day).map((move) => move.from)))].sort((a, b) => a - b);
+    return days.length ? this._notice(text(days.map((from) => this._shortDay(from, hass)).join(", "))) : "";
+  }
+
   _hero(coming, today, hass, t) {
     const { day } = coming[0];
     const bins = coming.filter((item) => item.day === day).map((item) => item.bin);
@@ -230,20 +247,24 @@ class KiertokapulaCard extends HTMLElement {
     const warningHtml = warning ? `<div class="warning"><ha-icon icon="${bin.paused ? "mdi:pause-circle" : "mdi:alert"}"></ha-icon><span>${escapeHtml(warning)}</span></div>` : "";
     const day = bin.days[0];
     if (day !== undefined && !single) lines.unshift(`${weekday(day, hass.locale, "short")} ${formatDate(day, hass.locale)}`);
+    const move = bin.moved[0];
+    const movedHtml = !move ? "" : move.to === day
+      ? this._movedFrom([bin], day, hass, t.movedFrom)
+      : this._notice(`${t.moved}: ${this._shortDay(move.from, hass)} → ${this._shortDay(move.to, hass)}`);
     // The dot stays with the part before it, so that no line begins with a dot.
     const details = lines.length ? `<div class="label">${lines.map((line, i) => `<span class="part">${escapeHtml(line)}${i < lines.length - 1 ? " ·" : ""}</span>`).join(" ")}</div>` : "";
     // The top of the card already tells the name and the date of an only bin.
-    if (single) return details || warningHtml ? `<div class="only">${details}${warningHtml}</div>` : "";
+    if (single) return details || movedHtml || warningHtml ? `<div class="only">${details}${movedHtml}${warningHtml}</div>` : "";
     const amount = bin.amount > 1 ? `\u00a0×\u00a0${bin.amount}` : "";
     return `<div class="row bin">${this._icon(bin)}
       <div class="grow"><div class="top"><span class="name">${escapeHtml(bin.name + amount)}</span><span class="name">${escapeHtml(day === undefined ? t.noDate : this._relative(day, today, t))}</span></div>
-      ${details}${warningHtml}</div></div>`;
+      ${details}${movedHtml}${warningHtml}</div></div>`;
   }
 
   _list(coming, today, hass, t) {
     const max = Number(this._config.max_items) || 10;
     return coming.slice(0, max).map(({ day, bin }) => `<div class="row${day - today <= DAY_MS ? " soon" : ""}">${this._icon(bin)}
-      <div class="grow"><div class="name">${escapeHtml(bin.name)}</div><div class="label">${escapeHtml(`${weekday(day, hass.locale, "long")} ${formatDate(day, hass.locale)}`)}</div></div>
+      <div class="grow"><div class="name">${escapeHtml(bin.name)}</div><div class="label">${escapeHtml(`${weekday(day, hass.locale, "long")} ${formatDate(day, hass.locale)}`)}</div>${this._movedFrom([bin], day, hass, t.movedShort)}</div>
       <div class="when name">${escapeHtml(this._relative(day, today, t))}</div></div>`).join("");
   }
 
@@ -263,18 +284,25 @@ class KiertokapulaCard extends HTMLElement {
       const past = bins.filter((bin) => bin.past.includes(day));
       const coming = bins.filter((bin) => bin.days.includes(day) && !past.includes(bin));
       const all = [...coming, ...past];
-      const names = [...all.map((bin) => bin.name)];
+      const movedHere = coming.flatMap((bin) => bin.moved.filter((move) => move.to === day).map((move) => `${bin.name}: ${t.movedFrom(this._shortDay(move.from, hass))}`));
+      const movedAway = bins.flatMap((bin) => bin.moved.filter((move) => move.from === day).map((move) => `${bin.name}: ${t.movedTo(this._shortDay(move.to, hass))}`));
+      const names = [...all.map((bin) => bin.name), ...movedHere, ...movedAway];
       const label = [`${weekday(day, hass.locale, "long")} ${formatDate(day, hass.locale)}`, ...names].join("\n");
-      const classes = ["day", day === today && "today", new Date(day).getUTCMonth() !== month && "dim", all.length && "has", !coming.length && past.length && "past"].filter(Boolean).join(" ");
+      const classes = ["day", day === today && "today", new Date(day).getUTCMonth() !== month && "dim", all.length && "has", !coming.length && past.length && "past", movedHere.length && "arrived", movedAway.length && !all.length && "left"].filter(Boolean).join(" ");
       const icons = all.slice(0, 3).map((bin) => `<ha-icon icon="${waste(bin.waste_type)[0]}" style="--waste:${waste(bin.waste_type)[1]}"></ha-icon>`).join("");
       cells += `<div class="${classes}" role="img" title="${escapeHtml(label)}" aria-label="${escapeHtml(label.replace(/\n/g, ": "))}"><span>${new Date(day).getUTCDate()}</span><div class="icons">${icons}</div></div>`;
     }
+    // A phone has no tooltips, so the moves of the month are also told in words.
+    const inMonth = (day) => day >= first && day < end;
+    const moves = bins.flatMap((bin) => bin.moved.filter((move) => inMonth(move.from) || inMonth(move.to)).map((move) => ({ ...move, bin })))
+      .sort((a, b) => a.to - b.to)
+      .map((move) => this._notice(`${move.bin.name}: ${this._shortDay(move.from, hass)} → ${this._shortDay(move.to, hass)}`)).join("");
     const legend = bins.filter((bin, i) => bins.findIndex((b) => b.name === bin.name) === i)
       .map((bin) => `<span><ha-icon icon="${waste(bin.waste_type)[0]}" style="--waste:${waste(bin.waste_type)[1]}"></ha-icon>${escapeHtml(bin.name)}</span>`).join("");
     return `<div class="month"><button class="previous" title="${escapeHtml(t.previousMonth)}" aria-label="${escapeHtml(t.previousMonth)}"><ha-icon icon="mdi:chevron-left"></ha-icon></button>
       <div class="name" aria-live="polite">${escapeHtml(heading)}</div>
       <button class="following" title="${escapeHtml(t.nextMonth)}" aria-label="${escapeHtml(t.nextMonth)}"><ha-icon icon="mdi:chevron-right"></ha-icon></button></div>
-      <div class="grid">${cells}</div><div class="legend">${legend}</div>`;
+      <div class="grid">${cells}</div><div class="legend">${legend}</div>${moves}`;
   }
 
   _compact(coming, today, hass, t) {
@@ -282,7 +310,7 @@ class KiertokapulaCard extends HTMLElement {
     const bins = coming.filter((item) => item.day === day).map((item) => item.bin);
     return `<div class="row hero" role="button" tabindex="0">${this._icon(bins[0], day - today <= DAY_MS ? "now" : "")}
       <div class="grow"><div class="name">${escapeHtml(bins.map((bin) => bin.name).join(", "))}</div>
-      <div class="label">${escapeHtml(`${weekday(day, hass.locale, "long")} ${formatDate(day, hass.locale)}`)}</div></div>
+      <div class="label">${escapeHtml(`${weekday(day, hass.locale, "long")} ${formatDate(day, hass.locale)}`)}</div>${this._movedFrom(bins, day, hass, t.movedShort)}</div>
       <div class="when name">${escapeHtml(this._relative(day, today, t))}</div></div>`;
   }
 
@@ -291,6 +319,8 @@ class KiertokapulaCard extends HTMLElement {
     if (state.state === "unavailable") return `<div class="empty">${escapeHtml(t.unavailable)}</div>`;
     const bins = (state.attributes.bins || []).map((bin) => ({
       ...bin, name: String(bin.name ?? "").replace(/(\d) l\b/g, "$1\u00a0l"), days: parseDays(bin.dates).filter((day) => day >= today), past: parseDays(bin.past_dates),
+      moved: (Array.isArray(bin.moved_dates) ? bin.moved_dates : []).map((move) => ({ from: parseDay(move.from), to: parseDay(move.to) }))
+        .filter((move) => move.from !== null && move.to >= today),
     }));
     this._binCount = bins.length;
     const coming = this._coming(bins);
@@ -352,6 +382,9 @@ class KiertokapulaCard extends HTMLElement {
         .row.soon .name { font-weight: 700; }
         .when { flex: none; text-align: right; max-width: 45%; }
         .warning { display: flex; align-items: center; gap: 4px; color: var(--error-color, #db4437); font-size: 0.9em; --mdc-icon-size: 16px; }
+        .moved { display: flex; align-items: center; gap: 4px; font-size: 0.9em; font-weight: 500; --mdc-icon-size: 16px; }
+        .moved ha-icon { flex: none; color: var(--warning-color, #ffa600); }
+        .legend + .moved { margin-top: 8px; }
         .month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
         button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--primary-text-color); cursor: pointer; }
         .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
@@ -359,6 +392,8 @@ class KiertokapulaCard extends HTMLElement {
         .day { box-sizing: border-box; min-height: 46px; padding-top: 3px; border: 2px solid transparent; border-radius: 8px; font-size: 0.95em; line-height: 1.2; }
         .day.has { background: var(--secondary-background-color); font-weight: 700; }
         .day.today { border-color: var(--primary-color); }
+        .day.arrived { background: color-mix(in srgb, var(--warning-color, #ffa600) 25%, transparent); }
+        .day.left span { text-decoration: line-through; color: var(--secondary-text-color); }
         .day.dim { opacity: 0.35; }
         .day.past .icons { opacity: 0.5; }
         .icons { display: flex; justify-content: center; --mdc-icon-size: 18px; }
