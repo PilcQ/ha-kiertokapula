@@ -1,0 +1,89 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Tämä käyttäjätunnus on jo lisätty.",
+      "reauth_successful": "Kirjautumistiedot päivitettiin.",
+      "reconfigure_successful": "Kirjautumistiedot päivitettiin."
+    },
+    "error": {
+      "cannot_connect": "Asiakasnettiin ei saatu yhteyttä. Yritä myöhemmin uudelleen.",
+      "invalid_auth": "Käyttäjätunnus tai salasana on väärin.",
+      "unknown": "Odottamaton virhe. Katso lokit."
+    },
+    "step": {
+      "reauth_confirm": {
+        "title": "Kirjaudu uudelleen",
+        "description": "Asiakasnetti ei enää hyväksy tunnuksen {username} salasanaa.",
+        "data": {
+          "password": "Salasana"
+        },
+        "data_description": {
+          "password": "Asiakasnetin salasana. Se tallennetaan vain Home Assistantiin."
+        }
+      },
+      "reconfigure": {
+        "title": "Vaihda kirjautumistiedot",
+        "data": {
+          "password": "Salasana",
+          "username": "Käyttäjätunnus"
+        },
+        "data_description": {
+          "password": "Asiakasnetin salasana. Se tallennetaan vain Home Assistantiin.",
+          "username": "Kiertokapulan asiakasnetin käyttäjätunnus, jonka loit itse. Se ei ole asiakasnumero."
+        }
+      },
+      "user": {
+        "title": "Kiertokapula",
+        "description": "Kirjaudu Kiertokapulan asiakasnetin tunnuksilla. Suomi.fi-tunnistautuminen ei toimi täällä: luo asiakasnetissä tunnukset Luo tunnukset -linkistä.",
+        "data": {
+          "password": "Salasana",
+          "username": "Käyttäjätunnus"
+        },
+        "data_description": {
+          "password": "Asiakasnetin salasana. Se tallennetaan vain Home Assistantiin.",
+          "username": "Kiertokapulan asiakasnetin käyttäjätunnus, jonka loit itse. Se ei ole asiakasnumero."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "emptying_today": {
+        "name": "Tyhjennys tänään"
+      },
+      "emptying_tomorrow": {
+        "name": "Tyhjennys huomenna"
+      }
+    },
+    "calendar": {
+      "emptyings": {
+        "name": "Tyhjennykset"
+      }
+    },
+    "sensor": {
+      "bin_previous": {
+        "name": "{bin} edellinen tyhjennyspäivä"
+      },
+      "bin_next": {
+        "name": "{bin}"
+      },
+      "bin_price": {
+        "name": "{bin} tyhjennyksen hinta"
+      },
+      "days_until": {
+        "name": "Päiviä tyhjennykseen"
+      },
+      "next_emptying": {
+        "name": "Seuraava tyhjennys"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Käyttäjätunnus tai salasana on väärin."
+    },
+    "update_failed": {
+      "message": "Tietojen haku asiakasnetistä epäonnistui: {error}"
+    }
+  }
+}

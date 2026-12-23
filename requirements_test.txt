@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component==0.13.375
+pytest-cov
+# The test package does not pin this, and newer versions break its fixtures.
+habluetooth==7.1.2

@@ -1,0 +1,69 @@
+"""The Kiertokapula integration."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
+
+from .api import KiertokapulaApi
+from .const import CARD_FILE, CARD_URL, DOMAIN
+from .coordinator import KiertokapulaConfigEntry, KiertokapulaCoordinator
+
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the bundled dashboard card and load it on every dashboard."""
+    card_path = Path(__file__).parent / "frontend" / CARD_FILE
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(card_path), cache_headers=False)]
+    )
+    if "frontend" in hass.config.components:
+        integration = await async_get_integration(hass, DOMAIN)
+        # The version query makes browsers load the new card after an update.
+        add_extra_js_url(hass, f"{CARD_URL}?v={integration.version or 'dev'}")
+    return True
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: KiertokapulaConfigEntry
+) -> bool:
+    """Set up an account from a config entry."""
+    api = KiertokapulaApi(
+        async_get_clientsession(hass),
+        entry.data[CONF_USERNAME],
+        entry.data[CONF_PASSWORD],
+    )
+    coordinator = KiertokapulaCoordinator(hass, entry, api)
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = coordinator
+
+    @callback
+    def _midnight(now: datetime) -> None:
+        """Move on to the new day from the known dates, without a request."""
+        coordinator.async_update_listeners()
+
+    entry.async_on_unload(
+        async_track_time_change(hass, _midnight, hour=0, minute=0, second=1)
+    )
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(
+    hass: HomeAssistant, entry: KiertokapulaConfigEntry
+) -> bool:
+    """Unload a config entry."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

@@ -1,0 +1,8 @@
+{
+  "name": "Kiertokapula",
+  "country": "FI",
+  "homeassistant": "2026.3.0",
+  "render_readme": true,
+  "zip_release": true,
+  "filename": "kiertokapula.zip"
+}

@@ -1,0 +1,89 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This username has already been added.",
+      "reauth_successful": "The login details were updated.",
+      "reconfigure_successful": "The login details were updated."
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the customer portal. Try again later.",
+      "invalid_auth": "The username or password is wrong.",
+      "unknown": "Unexpected error. See the logs."
+    },
+    "step": {
+      "reauth_confirm": {
+        "title": "Log in again",
+        "description": "The customer portal no longer accepts the password of {username}.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "The password of the customer portal. It is saved only in Home Assistant."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the login details",
+        "data": {
+          "password": "Password",
+          "username": "Username"
+        },
+        "data_description": {
+          "password": "The password of the customer portal. It is saved only in Home Assistant.",
+          "username": "The username you created in Kiertokapula's customer portal. It is not the customer number."
+        }
+      },
+      "user": {
+        "title": "Kiertokapula",
+        "description": "Log in with your account of Kiertokapula's customer portal. Suomi.fi identification does not work here: create an account in the portal with the Luo tunnukset link.",
+        "data": {
+          "password": "Password",
+          "username": "Username"
+        },
+        "data_description": {
+          "password": "The password of the customer portal. It is saved only in Home Assistant.",
+          "username": "The username you created in Kiertokapula's customer portal. It is not the customer number."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "emptying_today": {
+        "name": "Emptying today"
+      },
+      "emptying_tomorrow": {
+        "name": "Emptying tomorrow"
+      }
+    },
+    "calendar": {
+      "emptyings": {
+        "name": "Emptyings"
+      }
+    },
+    "sensor": {
+      "bin_previous": {
+        "name": "{bin} previous emptying day"
+      },
+      "bin_next": {
+        "name": "{bin}"
+      },
+      "bin_price": {
+        "name": "{bin} emptying price"
+      },
+      "days_until": {
+        "name": "Days until emptying"
+      },
+      "next_emptying": {
+        "name": "Next emptying"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "The username or password is wrong."
+    },
+    "update_failed": {
+      "message": "Fetching data from the customer portal failed: {error}"
+    }
+  }
+}

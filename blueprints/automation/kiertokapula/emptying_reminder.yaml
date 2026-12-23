@@ -1,0 +1,82 @@
+blueprint:
+  name: "Kiertokapula: muistutus jäteastian tyhjennyksestä"
+  description: >
+    Muistuttaa puhelimeen, kun jäteastia tyhjennetään. Ilmoituksessa kerrotaan,
+    mitkä astiat tyhjennetään.
+
+    Sends a reminder to your phone when a waste bin is about to be emptied.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-kiertokapula/blob/main/blueprints/automation/kiertokapula/emptying_reminder.yaml
+  homeassistant:
+    min_version: "2026.3.0"
+  input:
+    emptying_sensor:
+      name: Seuraava tyhjennys / Next emptying
+      description: Kiertokapula-integraation sensori "Seuraava tyhjennys".
+      selector:
+        entity:
+          filter:
+            - integration: kiertokapula
+              domain: sensor
+              device_class: date
+    days_before:
+      name: Montako päivää ennen / Days before
+      description: 1 = edellisenä päivänä, 0 = tyhjennyspäivänä.
+      default: 1
+      selector:
+        number:
+          min: 0
+          max: 7
+          mode: box
+    notify_time:
+      name: Kellonaika / Time
+      description: Milloin muistutus lähetetään.
+      default: "18:00:00"
+      selector:
+        time: {}
+    notify_device:
+      name: Ilmoitettava laite / Device to notify
+      description: Laitteessa pitää olla Home Assistant -sovellus.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    notify_title:
+      name: Otsikko / Title
+      description: Ilmoituksen otsikko.
+      default: Jäteastian tyhjennys
+      selector:
+        text: {}
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input notify_time
+
+variables:
+  emptying_sensor: !input emptying_sensor
+  days_before: !input days_before
+  notify_title: !input notify_title
+  day: "{{ (now().date() + timedelta(days=days_before | int)).isoformat() }}"
+  names: >
+    {% set ns = namespace(names=[]) %}
+    {% for bin in state_attr(emptying_sensor, 'bins') or [] if day in bin.dates %}
+      {% set ns.names = ns.names + [bin.name] %}
+    {% endfor %}
+    {{ ns.names | join(', ') }}
+
+conditions:
+  - condition: template
+    value_template: "{{ names | trim | length > 0 }}"
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "{{ notify_title }}"
+    message: >
+      {% set days = days_before | int %}
+      {{ 'Tänään' if days == 0 else 'Huomenna' if days == 1 else days ~ ' päivän päästä' }}
+      tyhjennetään: {{ names | trim }}

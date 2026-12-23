@@ -1,0 +1,23 @@
+{
+  "domain": "kiertokapula",
+  "name": "Kiertokapula",
+  "after_dependencies": [
+    "frontend"
+  ],
+  "categories": [
+    "local_services"
+  ],
+  "codeowners": [
+    "@PilcQ"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
+  "documentation": "https://github.com/PilcQ/ha-kiertokapula",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/PilcQ/ha-kiertokapula/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
