@@ -27,7 +27,7 @@ const TEXTS = {
     title: "Jätehuolto", next: "Seuraava tyhjennys", today: "Tänään", tomorrow: "Huomenna", inDays: (n) => `${n} päivän päästä`, ago: (n) => (n === 0 ? "tänään" : n === 1 ? "eilen" : `${n} päivää sitten`),
     unknown: "Tyhjennyspäiviä ei ole tiedossa", unavailable: "Tietoja ei saatavilla", missing: "Lisää ensin Kiertokapula-integraatio tai valitse sensori.",
     noDate: "Ei tiedossa", last: "Edellinen", missed: "Tyhjennys jäi väliin", paused: "Keskeytetty", pausedUntil: (date) => `Keskeytetty ${date} asti`,
-    everyWeeks: (n) => (n === 1 ? "Joka viikko" : `${n} viikon välein`), perWeek: (n) => `${n} kertaa viikossa`, perEmptying: "/ tyhjennys",
+    everyWeeks: (n) => (n === 1 ? "Joka viikko" : `${n} viikon välein`), perWeek: (n) => `${n} kertaa viikossa`,
     previousMonth: "Edellinen kuukausi", nextMonth: "Seuraava kuukausi",
     form: { entity: "Seuraavan tyhjennyksen sensori", title: "Otsikko", view: "Näkymä", max_items: "Listan rivien enimmäismäärä", date_format: "Päivämäärän muoto", show_interval: "Näytä tyhjennysväli", show_previous: "Näytä edellinen tyhjennyspäivä", show_price: "Näytä tyhjennyksen hinta" },
     helper: { entity: "Tyhjänä kortti löytää sensorin itse. Valitse sensori, jos tililläsi on useita kohteita." },
@@ -37,7 +37,7 @@ const TEXTS = {
     title: "Waste collection", next: "Next emptying", today: "Today", tomorrow: "Tomorrow", inDays: (n) => `In ${n} days`, ago: (n) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`),
     unknown: "No known emptying days", unavailable: "Data unavailable", missing: "Add the Kiertokapula integration first, or choose a sensor.",
     noDate: "Not known", last: "Previous", missed: "Emptying was missed", paused: "Paused", pausedUntil: (date) => `Paused until ${date}`,
-    everyWeeks: (n) => (n === 1 ? "Every week" : `Every ${n} weeks`), perWeek: (n) => `${n} times a week`, perEmptying: "/ emptying",
+    everyWeeks: (n) => (n === 1 ? "Every week" : `Every ${n} weeks`), perWeek: (n) => `${n} times a week`,
     previousMonth: "Previous month", nextMonth: "Next month",
     form: { entity: "Next emptying sensor", title: "Title", view: "View", max_items: "Maximum number of rows in the list", date_format: "Date format", show_interval: "Show the emptying interval", show_previous: "Show the previous emptying day", show_price: "Show the price of an emptying" },
     helper: { entity: "Leave empty to find the sensor automatically. Choose one if your account has several places." },
@@ -213,28 +213,31 @@ class KiertokapulaCard extends HTMLElement {
     </div>`;
   }
 
-  _binRow(bin, today, hass, t) {
+  _binRow(bin, today, hass, t, single) {
     const lines = [];
     if (this._config.show_interval !== false && bin.interval_weeks) {
       lines.push(bin.times_per_week > 1 && bin.interval_weeks === 1 ? t.perWeek(bin.times_per_week) : t.everyWeeks(bin.interval_weeks));
     }
+    if (this._config.show_price === true && bin.price) lines.push(formatPrice(bin.price, hass.locale));
     const last = parseDay(bin.previous_date);
     if (this._config.show_previous !== false && last !== null) lines.push(`${t.last} ${t.ago(Math.round((today - last) / DAY_MS))}`);
-    if (this._config.show_price === true && bin.price) lines.push(`${formatPrice(bin.price, hass.locale)} ${t.perEmptying}`);
     // A missed emptying matters until the bin has been emptied after it.
     const missed = parseDays(bin.missed_dates).filter((day) => day <= today && today - day <= 14 * DAY_MS && (last === null || day > last)).pop();
     const pausedTo = parseDay(bin.paused_to);
     const warning = bin.paused
       ? pausedTo === null ? t.paused : t.pausedUntil(formatDate(pausedTo, hass.locale))
       : missed !== undefined ? `${t.missed} ${formatDate(missed, hass.locale)}` : "";
+    const warningHtml = warning ? `<div class="warning"><ha-icon icon="${bin.paused ? "mdi:pause-circle" : "mdi:alert"}"></ha-icon><span>${escapeHtml(warning)}</span></div>` : "";
     const day = bin.days[0];
-    const when = day === undefined ? [t.noDate, ""] : [this._relative(day, today, t), `${weekday(day, hass.locale, "short")} ${formatDate(day, hass.locale)}`];
-    const amount = bin.amount > 1 ? ` × ${bin.amount}` : "";
-    return `<div class="row">${this._icon(bin)}
-      <div class="grow"><div class="name">${escapeHtml(bin.name + amount)}</div>
-      ${lines.length ? `<div class="label">${lines.map((line) => `<span class="part">${escapeHtml(line)}</span>`).join(" ")}</div>` : ""}
-      ${warning ? `<div class="warning"><ha-icon icon="${bin.paused ? "mdi:pause-circle" : "mdi:alert"}"></ha-icon>${escapeHtml(warning)}</div>` : ""}</div>
-      <div class="when"><div class="name">${escapeHtml(when[0])}</div><div class="label">${escapeHtml(when[1])}</div></div></div>`;
+    if (day !== undefined && !single) lines.unshift(`${weekday(day, hass.locale, "short")} ${formatDate(day, hass.locale)}`);
+    // The dot stays with the part before it, so that no line begins with a dot.
+    const details = lines.length ? `<div class="label">${lines.map((line, i) => `<span class="part">${escapeHtml(line)}${i < lines.length - 1 ? " ·" : ""}</span>`).join(" ")}</div>` : "";
+    // The top of the card already tells the name and the date of an only bin.
+    if (single) return details || warningHtml ? `<div class="only">${details}${warningHtml}</div>` : "";
+    const amount = bin.amount > 1 ? `\u00a0×\u00a0${bin.amount}` : "";
+    return `<div class="row bin">${this._icon(bin)}
+      <div class="grow"><div class="top"><span class="name">${escapeHtml(bin.name + amount)}</span><span class="name">${escapeHtml(day === undefined ? t.noDate : this._relative(day, today, t))}</span></div>
+      ${details}${warningHtml}</div></div>`;
   }
 
   _list(coming, today, hass, t) {
@@ -296,7 +299,7 @@ class KiertokapulaCard extends HTMLElement {
     if (view === "calendar") return bins.length ? this._calendar(bins, today, hass, t) : empty;
     if (view === "overview") {
       const rows = [...bins].sort((a, b) => (a.days[0] ?? Infinity) - (b.days[0] ?? Infinity) || a.name.localeCompare(b.name));
-      return (coming.length ? this._hero(coming, today, hass, t) : empty) + rows.map((bin) => this._binRow(bin, today, hass, t)).join("");
+      return (coming.length ? this._hero(coming, today, hass, t) : empty) + rows.map((bin) => this._binRow(bin, today, hass, t, rows.length === 1 && coming.length > 0)).join("");
     }
     if (!coming.length) return empty;
     return view === "list" ? this._list(coming, today, hass, t) : this._compact(coming, today, hass, t);
@@ -330,7 +333,11 @@ class KiertokapulaCard extends HTMLElement {
         .label, .empty { color: var(--secondary-text-color); }
         .label { font-size: 0.9em; }
         .name { font-weight: 500; overflow-wrap: anywhere; }
-        .part { display: inline-block; margin-right: 10px; }
+        .part { white-space: nowrap; }
+        .top { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; }
+        .bin { padding: 6px 0; }
+        .bin .badge { width: 32px; height: 32px; --mdc-icon-size: 18px; }
+        .only { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--divider-color); }
         .names { font-weight: 500; margin-top: 2px; overflow-wrap: anywhere; }
         .grow { flex: 1; min-width: 0; }
         .hero { display: flex; align-items: center; gap: 14px; cursor: pointer; border-radius: 8px; }
