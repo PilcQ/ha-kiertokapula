@@ -2,9 +2,10 @@ blueprint:
   name: "Kiertokapula: muistutus jäteastian tyhjennyksestä"
   description: >
     Muistuttaa puhelimeen, kun jäteastia tyhjennetään. Ilmoituksessa kerrotaan,
-    mitkä astiat tyhjennetään.
+    mitkä astiat tyhjennetään, joten ehdit vielä viedä roskat kotoa astiaan.
 
-    Sends a reminder to your phone when a waste bin is about to be emptied.
+    Sends a reminder to your phone when a waste bin is about to be emptied, so
+    you still have time to take the rubbish out.
   domain: automation
   author: PilcQ
   source_url: https://github.com/PilcQ/ha-kiertokapula/blob/main/blueprints/automation/kiertokapula/emptying_reminder.yaml
@@ -48,6 +49,14 @@ blueprint:
       default: Jäteastian tyhjennys
       selector:
         text: {}
+    extra_text:
+      name: Lisäteksti / Extra text
+      description: >
+        Näkyy astioiden jälkeen, kun muistutus tulee ennen tyhjennyspäivää.
+        Tyhjennä kenttä, jos et halua tekstiä.
+      default: Ehdit vielä viedä roskat.
+      selector:
+        text: {}
 
 mode: single
 
@@ -59,6 +68,7 @@ variables:
   emptying_sensor: !input emptying_sensor
   days_before: !input days_before
   notify_title: !input notify_title
+  extra_text: !input extra_text
   day: "{{ (now().date() + timedelta(days=days_before | int)).isoformat() }}"
   names: >
     {% set ns = namespace(names=[]) %}
@@ -79,4 +89,4 @@ actions:
     message: >
       {% set days = days_before | int %}
       {{ 'Tänään' if days == 0 else 'Huomenna' if days == 1 else days ~ ' päivän päästä' }}
-      tyhjennetään: {{ names | trim }}
+      tyhjennetään: {{ names | trim }}{{ '. ' ~ extra_text if days > 0 and extra_text else '' }}

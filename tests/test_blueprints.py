@@ -88,17 +88,21 @@ async def _stop(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.parametrize(
-    ("days_before", "day", "start"),
-    [(0, 29, "Tänään"), (1, 28, "Huomenna"), (3, 26, "3 päivän päästä")],
+    ("inputs", "day", "start", "end"),
+    [
+        ({"days_before": 0}, 29, "Tänään", ""),
+        ({}, 28, "Huomenna", ". Ehdit vielä viedä roskat."),
+        ({"days_before": 3}, 26, "3 päivän päästä", ". Ehdit vielä viedä roskat."),
+        ({"extra_text": "Muista!"}, 28, "Huomenna", ". Muista!"),
+        ({"extra_text": ""}, 28, "Huomenna", ""),
+    ],
 )
 async def test_reminder(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, days_before, day, start
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, inputs, day, start, end
 ) -> None:
     """Test that the reminder comes once, on the right day."""
     hass.states.async_set(SENSOR, "2026-12-29", BINS)
-    calls = await _setup(
-        hass, REMINDER, {"emptying_sensor": SENSOR, "days_before": days_before}
-    )
+    calls = await _setup(hass, REMINDER, {"emptying_sensor": SENSOR, **inputs})
     sent = []
     for number in range(24, 32):
         before = len(calls)
@@ -108,7 +112,7 @@ async def test_reminder(
     assert sent == [day]
     assert calls[0].data["title"] == "Jäteastian tyhjennys"
     assert calls[0].data["message"].split() == (
-        f"{start} tyhjennetään: Sekajäte 240 l, Biojäte 140 l".split()
+        f"{start} tyhjennetään: Sekajäte 240 l, Biojäte 140 l{end}".split()
     )
     await _stop(hass)
 
