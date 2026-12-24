@@ -418,7 +418,8 @@ class KiertokapulaCard extends HTMLElement {
   }
 }
 
-if (!customElements.get(CARD)) {
+const registerCard = () => {
+  if (customElements.get(CARD)) return;
   customElements.define(CARD, KiertokapulaCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
@@ -433,4 +434,12 @@ if (!customElements.get(CARD)) {
       return VIEWS.map((view) => ({ label: t.views[view], config: { type: `custom:${CARD}`, entity: entityId, view } }));
     },
   });
+};
+
+// Home Assistant swaps window.customElements for its own registry while it starts, and a
+// card defined before that is lost ("Custom element doesn't exist"). So wait for the app.
+if (document.querySelector("home-assistant") && !customElements.get("home-assistant")) {
+  customElements.whenDefined("home-assistant").then(registerCard);
+} else {
+  registerCard();
 }
