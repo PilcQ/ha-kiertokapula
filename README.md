@@ -135,6 +135,10 @@ Kaikki asetukset löytyvät myös kortin muokkausnäkymästä. Kortti on suomeks
 2. Luo siitä automaatio ja valitse sensori **Seuraava tyhjennys** sekä puhelimesi.
 3. Valitse, montako päivää ennen ja mihin aikaan muistutus tulee. Oletus on edellisenä päivänä kello 18.
 
+Muistutus on esimerkiksi "Huomenna tyhjennetään: Sekajäte 240 l. Ehdit vielä viedä roskat." Lopputekstiä voi muuttaa automaation asetuksissa.
+
+Jos otit pohjan käyttöön ennen versiota 0.2.2, hae uusi teksti näin: **Asetukset → Automaatiot ja skenaariot → Mallipohjat**, avaa pohjan valikko ja valitse **Tuo mallipohja uudelleen**.
+
 Saman voi tehdä myös itse YAML:lla:
 
 ```yaml
@@ -152,7 +156,8 @@ actions:
       title: Jäteastian tyhjennys
       message: >
         Huomenna tyhjennetään:
-        {{ state_attr('binary_sensor.kiertokapula_tyhjennys_huomenna', 'bins') | join(', ') }}
+        {{ state_attr('binary_sensor.kiertokapula_tyhjennys_huomenna', 'bins') | join(', ') }}.
+        Ehdit vielä viedä roskat.
 ```
 
 ## Ilmoitus siirtyneestä päivästä
