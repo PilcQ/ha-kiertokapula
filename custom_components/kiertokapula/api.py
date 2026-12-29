@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
+import json
 import re
 from typing import Any
 from urllib.parse import quote
@@ -157,11 +158,14 @@ class KiertokapulaApi:
                     raise KiertokapulaAuthError("HTTP 401")
                 if response.status >= 400:
                     raise KiertokapulaError(f"HTTP {response.status}")
-                return await response.json(content_type=None)
-        except TimeoutError as err:
-            raise KiertokapulaError("Timeout") from err
+                body = await response.read()
+                if not body.strip():
+                    return None
+                return await asyncio.to_thread(json.loads, body)
+        except TimeoutError:
+            raise KiertokapulaError("Timeout") from None
         except (aiohttp.ClientError, ValueError) as err:
-            raise KiertokapulaError(type(err).__name__) from err
+            raise KiertokapulaError(type(err).__name__) from None
 
     async def async_login(self) -> None:
         """Get a new token."""
