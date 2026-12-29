@@ -11,7 +11,10 @@ from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMocker,
+    AiohttpClientMockResponse,
+)
 
 from custom_components.kiertokapula.const import API_URL, DOMAIN
 
@@ -93,3 +96,17 @@ async def setup_integration(
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     return config_entry
+
+
+@pytest.fixture(autouse=True)
+def no_response_decoding_in_event_loop(monkeypatch):
+    """Fail every test that decodes a response with response.text() or response.json().
+
+    Both run in the event loop: read the bytes and decode them in an executor job.
+    """
+
+    async def fail(*args, **kwargs):
+        raise AssertionError("response decoded in the event loop; use response.read()")
+
+    monkeypatch.setattr(AiohttpClientMockResponse, "text", fail)
+    monkeypatch.setattr(AiohttpClientMockResponse, "json", fail)
