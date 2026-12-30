@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/PilcQ/ha-kiertokapula/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/PilcQ/ha-kiertokapula/validate.yml?branch=main&label=Validate&logo=github" alt="Validate"></a>
   <a href="https://github.com/PilcQ/ha-kiertokapula/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/PilcQ/ha-kiertokapula/tests.yml?branch=main&label=Tests&logo=pytest" alt="Tests"></a>
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=PilcQ&repository=ha-kiertokapula&category=integration"><img src="https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg?logo=home-assistant" alt="Marketplace"></a>
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=PilcQ&repository=ha-kiertokapula&category=integration"><img src="https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?logo=home-assistant" alt="Marketplace"></a>
   <a href="https://github.com/PilcQ/ha-kiertokapula/releases"><img src="https://img.shields.io/github/v/release/PilcQ/ha-kiertokapula?include_prereleases&label=release" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/PilcQ/ha-kiertokapula" alt="License"></a>
   <a href="https://www.home-assistant.io/"><img src="https://img.shields.io/badge/Home%20Assistant-2026.3%2B-41BDF5?logo=home-assistant" alt="Home Assistant"></a>
@@ -52,9 +52,11 @@ Tarvitset käyttäjätunnuksen ja salasanan [Kiertokapulan asiakasnettiin](https
 
 [![Avaa Home Assistantissa](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=PilcQ&repository=ha-kiertokapula&category=integration)
 
-1. Avaa **Asetukset → Marketplace**.
-2. Lisää tämä repo mukautetuksi repoksi (⋮ → **Mukautetut repot**): `https://github.com/PilcQ/ha-kiertokapula`, tyyppi **Integraatio**.
-3. Asenna **Kiertokapula** ja käynnistä Home Assistant uudelleen.
+Kiertokapula löytyy Home Assistantin Marketplacesta. Se vaatii Home Assistant 2026.3:n tai uudemman.
+
+1. Avaa **Asetukset → Marketplace** tai paina yllä olevaa painiketta.
+2. Hae **Kiertokapula** ja asenna se.
+3. Käynnistä Home Assistant uudelleen.
 
 ### Käsin
 
@@ -219,7 +221,7 @@ Virheilmoitukseen voi liittää diagnostiikan: valikko (⋮) → **Lataa diagnos
 
 ## In English
 
-Shows when your waste bins are emptied, for customers of Kiertokapula in Finland. You get the next emptying day, sensors for each bin, a calendar, a dashboard card with four views (`custom:kiertokapula-card`) and blueprints for a reminder and for a notification when an emptying day is moved. Add it under **Settings → Devices & services → Add integration → Kiertokapula** and log in with your account of the customer portal. Suomi.fi identification does not work here. This is an unofficial project, not affiliated with Kiertokapula Oy. It reads the undocumented addresses behind the portal, which may change without notice.
+Shows when your waste bins are emptied, for customers of Kiertokapula in Finland. You get the next emptying day, sensors for each bin, a calendar, a dashboard card with four views (`custom:kiertokapula-card`) and blueprints for a reminder and for a notification when an emptying day is moved. Install it from the Home Assistant Marketplace (**Settings → Marketplace**, search for Kiertokapula; Home Assistant 2026.3 or newer) and restart. Then add it under **Settings → Devices & services → Add integration → Kiertokapula** and log in with your account of the customer portal. Suomi.fi identification does not work here. This is an unofficial project, not affiliated with Kiertokapula Oy. It reads the undocumented addresses behind the portal, which may change without notice.
 
 ## Kehitys
 
