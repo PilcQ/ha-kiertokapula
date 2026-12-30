@@ -295,6 +295,16 @@ def test_parse_date(value, day) -> None:
     assert parse_date(value) == day
 
 
+def test_parse_date_does_not_load_time_zone(monkeypatch) -> None:
+    """Loading a time zone reads the disk, and parse_date runs in the event loop."""
+
+    def fail(*args):
+        raise AssertionError("time zone loaded in parse_date")
+
+    monkeypatch.setattr("custom_components.kiertokapula.api.ZoneInfo", fail)
+    assert parse_date("2026-12-30T22:00:00Z") == date(2026, 12, 31)
+
+
 def test_merge_dates() -> None:
     """Test that the next date of the list wins, but today is not lost."""
     today = date(2026, 12, 29)

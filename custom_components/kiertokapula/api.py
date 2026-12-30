@@ -16,6 +16,8 @@ import aiohttp
 from .const import API_TIMEOUT, API_URL, PORTAL_URL, TENANT_ID, WASTE_TYPES
 
 SERVICE_STATUSES = ("Unspecified", "Approved")
+# Loaded at import: the first use reads the time zone database from the disk.
+HELSINKI = ZoneInfo("Europe/Helsinki")
 FEE_WORDS = ("perusmaksu", "vuosimaksu", "ekomaksu")
 
 
@@ -267,7 +269,7 @@ def parse_date(value: Any) -> date | None:
         except ValueError:
             return None
     if moment.tzinfo is not None:
-        moment = moment.astimezone(ZoneInfo("Europe/Helsinki"))
+        moment = moment.astimezone(HELSINKI)
     return moment.date()
 
 
