@@ -187,7 +187,7 @@ async def test_move_during_restart(
     mock_portal(aioclient_mock, portal)
     hass.set_state(CoreState.starting)
     assert await hass.config_entries.async_setup(setup_integration.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(EVENT).state == "unknown"
     hass.set_state(CoreState.running)
     hass.bus.async_fire("homeassistant_started")
@@ -203,7 +203,7 @@ async def test_short_answer_keeps_later_days(
     portal["details"] = {"2": {}, "3": {}, "4": {}}
     mock_portal(aioclient_mock, portal)
     assert await hass.config_entries.async_setup(setup_integration.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert len(hass.states.get(MIXED).attributes["dates"]) == 3
 
 

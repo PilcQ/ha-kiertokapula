@@ -25,6 +25,10 @@ class KiertokapulaError(Exception):
     """The data could not be fetched."""
 
 
+class KiertokapulaConnectionError(KiertokapulaError):
+    """The portal did not answer, or not in time."""
+
+
 class KiertokapulaAuthError(KiertokapulaError):
     """The username or the password is wrong."""
 
@@ -165,8 +169,10 @@ class KiertokapulaApi:
                     return None
                 return await asyncio.to_thread(json.loads, body)
         except TimeoutError:
-            raise KiertokapulaError("Timeout") from None
-        except (aiohttp.ClientError, ValueError) as err:
+            raise KiertokapulaConnectionError("Timeout") from None
+        except aiohttp.ClientError as err:
+            raise KiertokapulaConnectionError(type(err).__name__) from None
+        except ValueError as err:
             raise KiertokapulaError(type(err).__name__) from None
 
     async def async_login(self) -> None:
@@ -202,6 +208,8 @@ class KiertokapulaApi:
         """Return the places of the account with their bins."""
         infos = _as_list(await self._async_get("Customers/emptying-infos"))
         locations = []
+        # Cleared when a contract page does not answer: the others would hang too.
+        answers = True
         for info in infos:
             location_id = str(info.get("id") or info.get("customerId") or "")
             if not location_id:
@@ -214,7 +222,12 @@ class KiertokapulaApi:
                 if parsed is None:
                     continue
                 old = (previous or {}).get(parsed.key)
-                details = await self._async_get_details(parsed, today - history)
+                details = None
+                if answers:
+                    try:
+                        details = await self._async_get_details(parsed, today - history)
+                    except KiertokapulaConnectionError:
+                        answers = False
                 if details is None:
                     details = old.details if old else Details()
                 bins.append(
@@ -230,14 +243,17 @@ class KiertokapulaApi:
         return locations
 
     async def _async_get_details(self, item: Bin, since: date) -> Details | None:
-        """Return the details of a bin, or None: the next date is enough without them."""
+        """Return the details of a bin, or None: the next date is enough without them.
+
+        Raises KiertokapulaConnectionError when the portal does not answer.
+        """
         if not item.position:
             return None
         customer_id = quote(item.customer_id, safe="")
         path = f"Customers/contracts/{customer_id}/{quote(item.position, safe='')}"
         try:
             return parse_details(await self._async_get(path), since)
-        except KiertokapulaAuthError:
+        except (KiertokapulaAuthError, KiertokapulaConnectionError):
             raise
         except KiertokapulaError:
             return None

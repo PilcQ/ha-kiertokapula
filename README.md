@@ -197,7 +197,7 @@ actions:
 
 ## Tietolähde
 
-Tiedot tulevat [Kiertokapulan asiakasnetistä](https://asiakasnetti.kiertokapula.fi) omilla tunnuksillasi. Integraatio käyttää samoja osoitteita kuin asiakasnetin verkkosivu. Niitä ei ole dokumentoitu, joten ne voivat muuttua ilman ilmoitusta. Tiedot haetaan 12 tunnin välein. Tiedot kuuluvat sinulle ja Kiertokapulalle.
+Tiedot tulevat [Kiertokapulan asiakasnetistä](https://asiakasnetti.kiertokapula.fi) omilla tunnuksillasi. Integraatio käyttää samoja osoitteita kuin asiakasnetin verkkosivu. Niitä ei ole dokumentoitu, joten ne voivat muuttua ilman ilmoitusta. Tiedot haetaan taustalla 12 tunnin välein. Viimeisin onnistunut haku tallennetaan Home Assistantiin, joten päivät näkyvät heti käynnistyksen jälkeen ja myös silloin, kun asiakasnetti ei vastaa. Tiedot kuuluvat sinulle ja Kiertokapulalle.
 
 Kiertokapulan päivät saa Home Assistantiin myös [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) -integraatiolla, joka tukee satoja jäteyhtiöitä. Tämä integraatio on tehty vain Kiertokapulalle: siinä on suomenkielinen käyttöönotto, oma kortti, tyhjennyskalenteri ja astiakohtaiset tiedot.
 

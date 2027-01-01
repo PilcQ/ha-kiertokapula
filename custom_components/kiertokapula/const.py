@@ -11,11 +11,13 @@ PORTAL_URL: Final = "https://asiakasnetti.kiertokapula.fi"
 API_URL: Final = f"{PORTAL_URL}/api/customers"
 # Identifies Kiertokapula in the shared customer portal. It is public, not a secret.
 TENANT_ID: Final = "493c3a57-70d8-4515-aa94-05dd1185b986"
-API_TIMEOUT: Final = 60
+API_TIMEOUT: Final = 30
 
 # Emptying dates change rarely.
 UPDATE_INTERVAL: Final = timedelta(hours=12)
 RETRY_INTERVAL: Final = timedelta(hours=1)
+# While there is nothing to show yet.
+FIRST_RETRY_INTERVAL: Final = timedelta(minutes=5)
 
 # How much of the past is kept for the calendar and the card.
 HISTORY: Final = timedelta(days=366)
